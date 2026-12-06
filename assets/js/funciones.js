@@ -452,43 +452,189 @@ function construirReportePDFHTML(datos, fechaTexto) {
   `;
 }
 
-document.getElementById("btnDescargarPDF").addEventListener("click", function () {
-  const btn = this;
-  const textoOriginal = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = "Generando PDF...";
-
+function obtenerMetadatosExportacion() {
   const now = new Date();
   const pad = n => n.toString().padStart(2, "0");
   const fechaArchivo = `${now.getFullYear()}_${pad(now.getMonth() + 1)}_${pad(now.getDate())}_${pad(now.getHours())}_${pad(now.getMinutes())}`;
   const fechaLegible = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const filename = `CuentasClaras_${fechaArchivo}.pdf`;
+  const titulo = (titleEl.textContent || "").trim() || DEFAULT_TITLE;
+  return {
+    titulo: titulo,
+    fechaLegible: fechaLegible,
+    filename: `CuentasClaras_${fechaArchivo}.pdf`
+  };
+}
 
-  const datos = calcularDeudas();
+function generarPDFBlob(datos, meta) {
   const reporteWrapper = document.createElement("div");
-  reporteWrapper.innerHTML = construirReportePDFHTML(datos, fechaLegible);
+  reporteWrapper.innerHTML = construirReportePDFHTML(datos, meta.fechaLegible);
 
   const opt = {
     margin: [12, 12, 12, 12],
-    filename: filename,
+    filename: meta.filename,
     image: { type: "png", quality: 0.98 },
     html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
     jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
     pagebreak: { mode: ["avoid-all", "css", "legacy"] }
   };
 
-  html2pdf()
-    .set(opt)
-    .from(reporteWrapper)
-    .save()
-    .then(() => {
-      btn.disabled = false;
-      btn.textContent = textoOriginal;
-    })
-    .catch(() => {
-      btn.disabled = false;
-      btn.textContent = textoOriginal;
+  return html2pdf().set(opt).from(reporteWrapper).outputPdf("blob");
+}
+
+function descargarBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function construirTextoWhatsApp(datos, meta) {
+  const { movimientos, deudasNetas, nombreOriginalMap, totalGastado } = datos;
+  const lineas = [
+    `*${meta.titulo}*`,
+    `Fecha: ${meta.fechaLegible}`,
+    `Total gastado: *${formatearMoneda(totalGastado)}*`
+  ];
+
+  if (movimientos.length > 0) {
+    lineas.push("", "*Detalle de gastos:*");
+    movimientos.forEach(mov => {
+      const pagador = nombreOriginalMap[mov.pagador] || mov.pagador;
+      const concepto = mov.concepto ? ` (${mov.concepto})` : "";
+      const participantes = mov.integrantes
+        .map(p => nombreOriginalMap[p] || p)
+        .join(", ");
+      lineas.push(`- ${pagador}${concepto}: ${formatearMoneda(mov.monto)} [${participantes}]`);
     });
+  }
+
+  lineas.push("", "*Resumen de deudas:*");
+  if (deudasNetas.length === 0) {
+    lineas.push("- No hay deudas pendientes.");
+  } else {
+    deudasNetas.forEach(d => {
+      const deudor = nombreOriginalMap[d.deudor] || d.deudor;
+      const acreedor = nombreOriginalMap[d.acreedor] || d.acreedor;
+      lineas.push(`- ${deudor} le debe *${formatearMoneda(d.monto)}* a ${acreedor}`);
+    });
+  }
+
+  return lineas.join("\n");
+}
+
+function puedeCompartirArchivoPDF() {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") {
+    return false;
+  }
+  try {
+    const prueba = new File(["pdf"], "prueba.pdf", { type: "application/pdf" });
+    return navigator.canShare({ files: [prueba] });
+  } catch {
+    return false;
+  }
+}
+
+function mostrarFeedbackCompartir(htmlMensaje) {
+  const feedback = document.getElementById("shareFeedback");
+  if (!feedback) return;
+  feedback.innerHTML = `
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div>${htmlMensaje}</div>
+      <button type="button" class="btn-close btn-sm" aria-label="Cerrar aviso"></button>
+    </div>
+  `;
+  feedback.classList.remove("d-none");
+  const btnCerrar = feedback.querySelector(".btn-close");
+  if (btnCerrar) {
+    btnCerrar.addEventListener("click", () => feedback.classList.add("d-none"), { once: true });
+  }
+}
+
+function ocultarFeedbackCompartir() {
+  const feedback = document.getElementById("shareFeedback");
+  if (feedback) feedback.classList.add("d-none");
+}
+
+document.getElementById("btnDescargarPDF").addEventListener("click", async function () {
+  const btn = this;
+  const textoOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Generando PDF...";
+  ocultarFeedbackCompartir();
+
+  try {
+    const meta = obtenerMetadatosExportacion();
+    const datos = calcularDeudas();
+    const blob = await generarPDFBlob(datos, meta);
+    descargarBlob(blob, meta.filename);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  }
+});
+
+document.getElementById("btnCompartirWhatsApp").addEventListener("click", async function () {
+  const btn = this;
+  const spanTexto = btn.querySelector("span");
+  const textoOriginal = spanTexto ? spanTexto.textContent : btn.textContent;
+  const setLabel = txt => {
+    if (spanTexto) spanTexto.textContent = txt;
+    else btn.textContent = txt;
+  };
+
+  btn.disabled = true;
+  setLabel("Preparando...");
+  ocultarFeedbackCompartir();
+
+  const meta = obtenerMetadatosExportacion();
+  const datos = calcularDeudas();
+  const textoWhatsApp = construirTextoWhatsApp(datos, meta);
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(textoWhatsApp)}`;
+  const soportaArchivoNativo = puedeCompartirArchivoPDF();
+
+  if (!soportaArchivoNativo) {
+    // Abrir WhatsApp inmediatamente en la acción del usuario para evitar bloqueo de popups
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    try {
+      const blob = await generarPDFBlob(datos, meta);
+      descargarBlob(blob, meta.filename);
+      mostrarFeedbackCompartir(
+        `Este navegador no permite adjuntar el PDF directamente en WhatsApp. Se abrió WhatsApp con el resumen y se descargó <strong>${escapeHtml(meta.filename)}</strong> por si deseas adjuntarlo.`
+      );
+    } finally {
+      btn.disabled = false;
+      setLabel(textoOriginal);
+    }
+    return;
+  }
+
+  let blob = null;
+  try {
+    blob = await generarPDFBlob(datos, meta);
+    const archivoPDF = new File([blob], meta.filename, { type: "application/pdf" });
+    await navigator.share({
+      title: meta.titulo,
+      text: textoWhatsApp,
+      files: [archivoPDF]
+    });
+  } catch (err) {
+    if (err && err.name === "AbortError") {
+      return;
+    }
+    if (blob) {
+      descargarBlob(blob, meta.filename);
+    }
+    mostrarFeedbackCompartir(
+      `No se pudo abrir el menú nativo para adjuntar el PDF. ${blob ? "Se descargó el archivo y puedes" : "Puedes"} enviar el resumen por texto: <a href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" class="alert-link">Abrir WhatsApp</a>.`
+    );
+  } finally {
+    btn.disabled = false;
+    setLabel(textoOriginal);
+  }
 });
 
 // Inicialización

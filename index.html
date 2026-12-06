@@ -7,7 +7,7 @@
   <title>CuentasClaras</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=2">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=3">
 
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2328a745'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='20' fill='white' font-family='Arial'%3E%24%3C/text%3E%3C/svg%3E"
@@ -25,11 +25,20 @@
         </div>
 
         <!-- Barra de acciones -->
-        <div class="d-flex justify-content-end mb-3">
+        <div class="acciones-barra d-flex justify-content-end flex-wrap gap-2 mb-3">
+          <button id="btnCompartirWhatsApp" type="button"
+            class="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"
+              aria-hidden="true">
+              <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.1-1.17-.577-1.353-.642-.182-.067-.315-.1-.447.099-.132.199-.513.643-.63.775-.115.133-.231.15-.43.05a5.4 5.4 0 0 1-1.6-.988 6 6 0 0 1-1.107-1.377c-.116-.199-.012-.307.087-.406.089-.089.198-.232.298-.348.1-.116.132-.199.198-.331.066-.133.033-.249-.017-.349-.05-.1-.447-1.077-.613-1.474-.161-.388-.325-.336-.447-.342h-.381a.73.73 0 0 0-.53.249c-.182.199-.695.679-.695 1.655s.712 1.92 0.811 2.053c.1.132 1.4 2.138 3.393 2.998.474.205.844.327 1.132.419.476.151.909.13 1.251.079.382-.057 1.17-.478 1.335-.94.165-.462.165-.858.116-.94-.05-.083-.182-.133-.38-.232"/>
+            </svg>
+            <span>Compartir por WhatsApp</span>
+          </button>
           <button id="btnDescargarPDF" type="button" class="btn btn-success">
             Descargar PDF
           </button>
         </div>
+        <div id="shareFeedback" class="alert alert-light border small d-none mb-3" role="status"></div>
 
         <!-- Contenido principal -->
         <div id="filasContainer">
@@ -81,7 +90,7 @@
     integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
     crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="assets/js/funciones.js?v=2"></script>
+  <script src="assets/js/funciones.js?v=3"></script>
 
 </body>
 

@@ -114,6 +114,10 @@
 
 /* Móviles (<768px) */
 @media (max-width: 767.98px) {
+  .acciones-barra .btn {
+    flex: 1 1 auto;
+  }
+
   #filasContainer .fila-datos {
     background-color: #f8f9fa;
     border: 1px solid #e9ecef;
